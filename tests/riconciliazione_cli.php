@@ -604,6 +604,15 @@ $pdf = $importa([['data_operazione' => '2026-08-01', 'data_valuta' => '2026-08-0
     'descrizione' => 'BONIFICO A VS FAVORE ZETA CONSULENZE CAUSALE PROVA', 'controparte' => null]], ['iban' => '']);
 check('#20 stesso movimento dal PDF dopo l\'XML: non duplicato, con avviso', $pdf['altro_formato'] === 1 && $pdf['nuovi'] === 0 && $pdf['avvisi']);
 
+// Due commissioni uguali nello stesso giorno: il PDF del mattino ne aveva una, l'XML le ha entrambe
+$comm = ['data_operazione' => '2026-08-03', 'data_valuta' => '2026-08-03', 'importo' => -0.5, 'descrizione' => 'Commissioni su bonifico tramite in', 'controparte' => null];
+$importa([$comm], ['iban' => '']);
+$xmlComm = [$mv('2', -0.5, '2026-08-03', $comm['descrizione']), $mv('4', -0.5, '2026-08-03', $comm['descrizione'])];
+$due = $importa($xmlComm, ['iban' => 'IBZ']);
+check('commissioni uguali: una sola è il doppione del PDF, l\'altra entra', $due['altro_formato'] === 1 && $due['nuovi'] === 1, $due);
+$tre = $importa($xmlComm, ['iban' => 'IBZ']);
+check('commissioni uguali: il reimport non aggiunge niente', $tre['nuovi'] === 0, $tre);
+
 // Estratto carta di credito (testo come lo ricostruisce pdf.js: a capo per riga, acquisto in valuta su più righe)
 echo "Estratto carta\n";
 $paginaCarta = "DATA ACQUISTO  DATA REGISTR.  DESCRIZIONE DELLE OPERAZIONI  IMPORTO IN EURO\n"

@@ -107,9 +107,10 @@ class Riconciliatore
         // 1. Tutti i movimenti del file in archivio, poi l'analisi: così l'unicità degli agganci
         //    (avviso ↔ accredito) considera anche gli altri movimenti dello stesso file
         $daAnalizzare = [];
+        $usati = []; // righe dell'altro formato già riconosciute: ognuna vale per un solo movimento del file
         foreach ($movimenti as $m) {
             $m['iban'] = $m['iban'] ?? ($conto['iban'] ?? '');
-            $gia = $this->docs->giaPresente($m, $origine);
+            $gia = $this->docs->giaPresente($m, $origine, $usati);
             if ($gia) { $out[$gia === 'altro_formato' ? 'altro_formato' : 'gia_presenti']++; continue; }
             $mov = $m + ['id' => 0, 'origine' => $origine, 'controparte' => null];
             $ctx = $this->contesto($mov);
