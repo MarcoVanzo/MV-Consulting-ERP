@@ -42,6 +42,14 @@ $casi = [
     'SALDO FATTURE 12, 13 E 14 DEL 01/02/2026' => [[12, null, 2026], [13, null, 2026], [14, null, 2026]],
     'Wise 1944617001 Italy Girls Soccer 7/06' => [],
     'Erogazione mutuo chirografario 2728-42' => [],
+    'ROSSI SRL FATT. N. 58 63 64' => [[58, null, null], [63, null, null], [64, null, null]],
+    'ROSSI SRL FATT. N. 28-38' => [[28, null, null], [38, null, null]],
+    'ROSSI SRL FATT. N. 45-54-001' => [[45, '001', null], [54, '001', null]],
+    'ROSSI SRL FATT. N. 45-54-2026' => [[45, null, 2026], [54, null, 2026]],
+    'ROSSI SRL FATT. N. 46-26' => [[46, null, 2026]],
+    'ROSSI SRL FATT. N. 58 63 DEL 30/11/2026' => [[58, null, 2026], [63, null, 2026]],
+    'ROSSI SRL FATT. N. 58 2.440,00' => [[58, null, null]],
+    'ROSSI SRL FATT. N. 12 26' => [[12, null, null]],
 ];
 foreach ($casi as $testo => $attesi) {
     $refs = array_map(fn($r) => [$r['numero'], $r['registro'], $r['anno']], RiconciliazioneMatch::estraiRiferimenti($testo));
