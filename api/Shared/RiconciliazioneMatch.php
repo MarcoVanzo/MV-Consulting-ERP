@@ -16,12 +16,13 @@ class RiconciliazioneMatch
      * Riferimenti a fatture citati in una causale bancaria.
      * Formati visti: "FATT. 46/001 DEL 28/06/2026", "SALDO FATTURA NR. 67 DEL 12.12.2025",
      * "FATT. N. 62-2025 DEL 251125", "FATT. N. 7-001 30012026", "FATT. 64/2025 DEL 30/11/2025",
-     * "FATTURE 12, 13 E 14", "... 19-050326" (numero-ggmmaa), "46/001" senza parola chiave.
+     * "FATTURE 12, 13 E 14", "... 19-050326" (numero-ggmmaa), "46/001" senza parola chiave,
+     * elenchi senza virgole: "FATT. N. 58 63 64", "FATT. N. 28-38", "FATT. N. 45-54-001".
      * @return array<int, array{numero:int, registro:?string, anno:?int, data:?string}>
      */
     public static function estraiRiferimenti(string $testo): array
     {
-        $t = mb_strtoupper($testo, 'UTF-8');
+        $t = self::elenchiConVirgole(mb_strtoupper($testo, 'UTF-8'));
         $refs = [];
         $num = '(\d{1,5})(?:\s*[\/\-]\s*(\d{2,4})(?!\d))?';
         $re = '/\b' . self::RE_PAROLA . '\.?\s*(?:(?:N|NR|NUM|NUMERO)\.?\s*)?[°º:]?\s*' . $num
@@ -68,6 +69,34 @@ class RiconciliazioneMatch
             }
         }
         return array_values($out);
+    }
+
+    /**
+     * Elenchi di fatture separati da spazi o trattini, riscritti con le virgole: "58 63 64" → "58, 63, 64",
+     * "28-38" → "28, 38", "45-54-001" → "45/001, 54/001". Restano come sono i casi in cui l'ultimo numero
+     * può essere un anno ("46-26", "62-2025", "12 26") e le date ("12-05-2026").
+     */
+    private static function elenchiConVirgole(string $t): string
+    {
+        $inizio = '/(\b' . self::RE_PAROLA . '\.?\s*(?:(?:N|NR|NUM|NUMERO)\.?\s*)?[°º:]?\s*)';
+        $anno = fn(string $n): bool => (bool)preg_match('/^20\d\d$/', $n)
+            || (strlen($n) === 2 && (int)$n >= 20 && (int)$n <= (int)date('y') + 1);
+
+        $t = preg_replace_callback($inizio . '(\d{1,4}(?:-\d{1,4})+)(?![\d\/\-]|[.,]\d)/u', function ($m) use ($anno) {
+            $n = explode('-', $m[2]);
+            $ultimo = end($n);
+            $suffisso = '';
+            if (preg_match('/^00\d$/', $ultimo) || $anno($ultimo)) {
+                if (count($n) === 2 || self::dataCausale($m[2])) return $m[0];
+                $suffisso = '/' . array_pop($n);
+            }
+            return $m[1] . implode(', ', array_map(fn($x) => $x . $suffisso, $n));
+        }, $t) ?? $t;
+
+        return preg_replace_callback($inizio . '(\d{1,4}(?:\s+\d{1,4})+)(?![\d\/\-]|[.,]\d)/u', function ($m) use ($anno) {
+            $n = preg_split('/\s+/', $m[2]);
+            return $anno(end($n)) ? $m[0] : $m[1] . implode(', ', $n);
+        }, $t) ?? $t;
     }
 
     private static function ref(int $numero, string $suffisso, ?string $data): array
